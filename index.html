@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eletiva Futurismo — Jogo das Profissões 2050</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23041027'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%2300e5ff' stroke-width='4'/%3E%3Cpath d='M22 33l7 7 14-16' fill='none' stroke='%234dff91' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
+
+  <!-- ===== TELA INICIAL ===== -->
+  <section id="telaIntro" class="tela-intro" aria-label="Tela inicial do desafio">
+    <div class="intro-caixa">
+      <div class="intro-selo">ELETIVA FUTURISMO &bull; HORIZONTE 2050</div>
+      <div class="intro-icone" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="32" cy="32" r="24" stroke-dasharray="5 4" />
+          <path d="M32 14v18l11 7" />
+          <circle cx="32" cy="32" r="3" fill="currentColor" />
+        </svg>
+      </div>
+      <h1>Jogo das Profissões 2050</h1>
+      <p class="intro-subtitulo">Sobrevive ou Desaparece?</p>
+      <p class="intro-descricao">
+        Com o avanço da inteligência artificial, da robótica e da transição energética, o mercado de trabalho vai se transformar radicalmente até 2050. Será que você consegue separar o que será automatizado do que continua humano?
+      </p>
+
+      <div class="intro-passos" aria-label="Regras do jogo">
+        <div class="passo-pilula"><span>1</span> 15 Profissões na Tela</div>
+        <div class="passo-seta" aria-hidden="true">&rarr;</div>
+        <div class="passo-pilula"><span>2</span> Escolha as 10 que Desaparecem</div>
+        <div class="passo-seta" aria-hidden="true">&rarr;</div>
+        <div class="passo-pilula"><span>3</span> Veja sua Taxa de Acerto + Gabarito</div>
+      </div>
+
+      <div class="intro-form">
+        <label for="inputVisitante" class="sr-only">Nome do visitante (opcional)</label>
+        <input
+          type="text"
+          id="inputVisitante"
+          maxlength="32"
+          placeholder="Nome do visitante (opcional)"
+          autocomplete="off"
+        />
+        <div class="intro-botoes">
+          <button id="btnIniciar" class="btn-primario" type="button">&#9654; INICIAR DESAFIO</button>
+          <button id="btnAbrirPlacarIntro" class="btn-secundario" type="button">&#128202; Placar da Feira</button>
+        </div>
+      </div>
+
+      <p class="intro-rodape">
+        Dica: algumas profissões manuais são verdadeiras <b>pegadinhas</b> &mdash; pense além do óbvio!
+      </p>
+    </div>
+  </section>
+
+  <!-- ===== HUD SUPERIOR ===== -->
+  <header class="hud">
+    <div class="hud-marca">
+      <span class="marca-pre">ELETIVA FUTURISMO</span>
+      <strong class="marca-titulo">Profissões 2050</strong>
+    </div>
+
+    <div id="painelMissao" class="hud-missao" aria-live="polite">
+      <div class="missao-topo">
+        <span class="missao-texto">Marque as <strong>10 profissões</strong> em risco de extinção até 2050</span>
+        <span id="contadorSelecao" class="missao-contador">0 / 10</span>
+      </div>
+      <div id="slotsSelecao" class="slots-selecao" aria-hidden="true"></div>
+    </div>
+
+    <div class="hud-acoes">
+      <button id="btnLimpar" class="btn-hud" type="button" disabled title="Desmarcar todas">Limpar</button>
+      <button id="btnConferir" class="btn-conferir" type="button" disabled>
+        &#128269; CONFERIR GABARITO (0/10)
+      </button>
+      <button id="btnPlacar" class="btn-hud" type="button" title="Abrir Placar da Culminância">&#128202; Placar</button>
+      <button id="btnSom" class="btn-icone" type="button" title="Ativar ou silenciar som" aria-label="Alternar som">&#128266;</button>
+      <button id="btnTelaCheia" class="btn-icone" type="button" title="Tela cheia (F)" aria-label="Tela cheia">&#9974;</button>
+      <button id="btnNovaRodadaHud" class="btn-icone" type="button" title="Reiniciar e embaralhar" aria-label="Reiniciar rodada">&#8634;</button>
+    </div>
+  </header>
+
+  <!-- ===== ÁREA PRINCIPAL ===== -->
+  <main class="palco">
+    <!-- Banner de Resultado / Gabarito -->
+    <section id="painelResultado" class="painel-resultado oculto" aria-live="polite" aria-label="Resultado e gabarito">
+      <div class="resultado-topo">
+        <div class="anel-box">
+          <svg class="anel-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="anel-trilha" cx="60" cy="60" r="50" />
+            <circle id="anelAcerto" class="anel-progresso" cx="60" cy="60" r="50" />
+          </svg>
+          <div class="anel-centro">
+            <strong id="taxaAcertoNumero">0%</strong>
+            <span>acerto</span>
+          </div>
+        </div>
+
+        <div class="resultado-info">
+          <div class="resultado-cabecalho">
+            <span id="seloDesempenho" class="selo-desempenho">Análise Concluída</span>
+            <span id="placarExtintasTexto" class="placar-extintas">0 de 10 extintas</span>
+          </div>
+          <h2 id="tituloResultado">Resultado do Gabarito 2050</h2>
+          <p id="subtituloResultado" class="resultado-subtitulo"></p>
+
+          <div class="stats-gabarito">
+            <div class="stat-pill stat-ok">
+              <span>&#9989; Acertou (Extintas)</span>
+              <strong id="statAcertouExtinta">0</strong>
+            </div>
+            <div class="stat-pill stat-pegadinha">
+              <span>&#10060; Caiu na Pegadinha</span>
+              <strong id="statErroPegadinha">0</strong>
+            </div>
+            <div class="stat-pill stat-escapou">
+              <span>&#9888;&#65039; Deixou Escapar</span>
+              <strong id="statErroEscapou">0</strong>
+            </div>
+            <div class="stat-pill stat-salvo">
+              <span>&#128737;&#65039; Protegeu Certo</span>
+              <strong id="statAcertouResiliente">0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="resultado-cta">
+          <button id="btnJogarNovamente" class="btn-primario btn-novo-visitante" type="button">
+            &#128260; Novo Visitante (Embaralhar)
+          </button>
+        </div>
+      </div>
+
+      <div class="resultado-rodape">
+        <div id="filtrosGabarito" class="filtros-gabarito" role="group" aria-label="Filtrar cartões do gabarito">
+          <button class="filtro-btn ativo" data-filtro="todas" type="button">Todas (<span id="countTodas">15</span>)</button>
+          <button class="filtro-btn filtro-acertos" data-filtro="acertos" type="button">&#9989; Acertos (<span id="countAcertos">0</span>)</button>
+          <button class="filtro-btn filtro-erros" data-filtro="erros" type="button">&#10060; Erros (<span id="countErros">0</span>)</button>
+          <button class="filtro-btn" data-filtro="extintas" type="button">&#128308; Em Extinção (<span id="countExtintas">10</span>)</button>
+          <button class="filtro-btn" data-filtro="resilientes" type="button">&#128994; Sobrevivem (<span id="countResilientes">5</span>)</button>
+        </div>
+      </div>
+    </section>
+
+    <p id="dicaGabarito" class="dica-gabarito oculto">
+      &#128161; Clique em qualquer cartão revelado para ampliar o comparativo <b>Hoje vs. 2050</b> na tela!
+    </p>
+
+    <!-- Grade das 15 Profissões -->
+    <section id="gridCartas" class="grid-cartas" aria-label="Cartões das 15 profissões"></section>
+
+    <div id="estadoVazioFiltro" class="estado-vazio oculto">
+      &#127942; Nenhum erro nessa rodada! Você acertou todas as 10 profissões em risco de extinção.
+    </div>
+  </main>
+
+  <!-- ===== MODAL DETALHES (MODO MEDIAÇÃO) ===== -->
+  <div id="modalDetalhe" class="modal-backdrop oculto" role="dialog" aria-modal="true" aria-labelledby="detalheTitulo">
+    <div class="modal-caixa modal-detalhe-caixa">
+      <button id="btnFecharDetalhe" class="modal-fechar" type="button" aria-label="Fechar detalhes">&times;</button>
+
+      <div id="detalheBanner" class="detalhe-banner">
+        <img id="detalheFoto" class="detalhe-foto" src="" alt="" />
+        <div id="detalheIcone" class="detalhe-icone detalhe-icone-fallback oculto"></div>
+      </div>
+
+      <div class="detalhe-topo">
+        <div class="detalhe-cabecalho">
+          <div class="detalhe-tags">
+            <span id="detalheSetor" class="tag-setor">Setor</span>
+            <span id="detalheVereditoBadge" class="badge-veredito">Veredito</span>
+          </div>
+          <h2 id="detalheTitulo">Profissão</h2>
+          <p id="detalheStatusJogada" class="detalhe-status"></p>
+        </div>
+      </div>
+
+      <div class="detalhe-risco">
+        <div class="risco-cabecalho">
+          <span>Índice estimado de automação até 2050</span>
+          <strong id="detalheRiscoValor">0%</strong>
+        </div>
+        <div class="risco-trilha">
+          <div id="detalheRiscoBarra" class="risco-barra"></div>
+        </div>
+      </div>
+
+      <div class="detalhe-bloco">
+        <h3>Por que esse é o cenário até 2050?</h3>
+        <p id="detalheJustificativa"></p>
+      </div>
+
+      <div class="detalhe-comparativo">
+        <div class="comp-card comp-hoje">
+          <span class="comp-rotulo">&#128197; Hoje (2026)</span>
+          <p id="detalheHoje"></p>
+        </div>
+        <div class="comp-card comp-futuro">
+          <span class="comp-rotulo">&#128640; Horizonte 2050</span>
+          <p id="detalheFuturo"></p>
+        </div>
+      </div>
+
+      <div class="detalhe-curiosidade">
+        <strong>&#127908; Dica para os Apresentadores / Curiosidade</strong>
+        <p id="detalheCuriosidade"></p>
+      </div>
+
+      <div class="modal-rodape">
+        <button id="btnDetalheAnterior" class="btn-secundario" type="button">&larr; Anterior</button>
+        <button id="btnDetalheFecharRodape" class="btn-hud" type="button">Fechar (Esc)</button>
+        <button id="btnDetalheProximo" class="btn-secundario" type="button">Próxima &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL PLACAR DA CULMINÂNCIA ===== -->
+  <div id="modalPlacar" class="modal-backdrop oculto" role="dialog" aria-modal="true" aria-labelledby="tituloPlacar">
+    <div class="modal-caixa modal-placar-caixa">
+      <button id="btnFecharPlacar" class="modal-fechar" type="button" aria-label="Fechar placar">&times;</button>
+
+      <div class="placar-topo">
+        <span class="marca-pre">ESTATÍSTICAS DA FEIRA</span>
+        <h2 id="tituloPlacar">&#128202; Placar da Culminância</h2>
+      </div>
+
+      <div class="placar-kpis">
+        <div class="kpi-card">
+          <span>Participantes</span>
+          <strong id="placarTotalParticipantes">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span>Média de Acerto</span>
+          <strong id="placarMediaAcerto">0%</strong>
+        </div>
+        <div class="kpi-card">
+          <span>Gabaritaram (100%)</span>
+          <strong id="placarNotasMaximas">0</strong>
+        </div>
+      </div>
+
+      <div class="placar-colunas">
+        <div class="placar-bloco">
+          <h3>&#129513; Maiores Pegadinhas da Feira</h3>
+          <p class="placar-nota">Profissões em que os visitantes mais erraram:</p>
+          <ul id="listaPegadinhas" class="lista-pegadinhas"></ul>
+        </div>
+
+        <div class="placar-bloco">
+          <h3>&#128101; Últimos Visitantes</h3>
+          <ul id="listaHistoricoVisitantes" class="lista-historico"></ul>
+        </div>
+      </div>
+
+      <div class="modal-rodape placar-rodape">
+        <button id="btnZerarPlacar" class="btn-perigo" type="button">&#128465;&#65039; Zerar estatísticas da feira</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TOAST ===== -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="dados.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
